@@ -1,12 +1,76 @@
+   already_exists = (
+                (st.session_state.payments["Student"].astype(str).str.strip() == str(student["Name"]).strip())
+                & (st.session_state.payments["Month"].astype(str).str.strip() == selected_month)
+            ).any()
 
-    try:
-        return f"Rs. {float(value):,.0f}"
-    except (ValueError, TypeError):
-        return "Rs. 0"
+            if already_exists:
+                st.session_state.pop("challan", None)
+                st.warning("Challan pehle se bana hua hai")
+            else:
+                month_number = [
+                    "January", "February", "March", "April", "May", "June",
+                    "July", "August", "September", "October", "November", "December"
+                ].index(month) + 1
+                issue_date = date.today()
+                due_date = date(int(year), month_number, 10)
+                st.session_state.challan = {
+                    "student": student.to_dict(), "month": month, "year": int(year),
+                    "issue_date": issue_date, "due_date": due_date,
+                    "tuition": tuition, "technology": technology, "exam": exam, "total": total
+                }
 
-def fee_for_class(class_name):
-    row = fees[fees["Class"].astype(str) == str(class_name)]
-    if row.empty:
+                # Record challan issue date in payments.csv; Amount 0 means not yet paid.
+                payment_row = pd.DataFrame(
+                    [[student["Name"], selected_month, 0, issue_date.strftime("%Y-%m-%d")]],
+                    columns=COLUMNS["payments"]
+                )
+                st.session_state.payments = pd.concat(
+                    [st.session_state.payments, payment_row], ignore_index=True
+                )
+                save_data("payments", st.session_state.payments)
+        challan = st.session_state.get("challan")
+        if challan:
+            s = challan["student"]
+            st.markdown("---")
+            st.markdown(f"### Fee Challan — {challan['month']} {challan['year']}")
+            copies = st.columns(3)
+            for col, copy_name in zip(copies, ["Bank Copy", "School Copy", "Student Copy"]):
+                with col:
+                    st.markdown(f"""
+                    <div style="background:white;border:1px solid #cbd8e8;border-radius:10px;
+                                padding:14px;min-height:330px;color:#183153;">
+                      <h3 style="color:#1557a6;text-align:center;">EDUPULSE</h3>
+                      <p style="text-align:center;font-weight:bold;">{copy_name}</p>
+                      <hr>
+                      <b>Student:</b> {s['Name']}<br>
+                      <b>Father:</b> {s['Father Name']}<br>
+                      <b>Class:</b> {s['Class']}<br>
+                      <b>Roll No:</b> {s['Roll No']}<br>
+                      <b>Month:</b> {challan['month']} {challan['year']}<br>
+                      <b>Issue Date:</b> {challan['issue_date'].strftime('%d %B %Y').lstrip('0')}<br>
+                      <b>Due Date:</b> {challan['due_date'].strftime('%d %B %Y').lstrip('0')}
+                      <hr>
+                      Tuition Fee: {money(challan['tuition'])}<br>
+                      Technology Fee: {money(challan['technology'])}<br>
+                      Exam Fee: {money(challan['exam'])}
+                      <hr>
+                      <h3>Total: {money(challan['total'])}</h3>
+                      <br><br>Authorized Signature: __________
+                    </div>
+                    """, unsafe_allow_html=True)
+            st.markdown("""
+            <style>
+            @media print {
+              [data-testid="stSidebar"], header, footer, .stButton, [data-testid="stHeader"] {display:none !important;}
+              .stApp {background:white !important;}
+              @page { size: landscape; margin: 10mm; }
+            }
+            </style>
+            """, unsafe_allow_html=True)
+            if st.button("Print Challan"):
+                st.components.v1.html(
+                    "<script>window.parent.print();</script>", height=0
+                )
         return 0
     return sum(float(row.iloc[0][c] or 0) for c in ["Tuition Fee", "Technology Fee", "Exam Fee"])
 
