@@ -1,82 +1,4 @@
-import streamlit as st
-import pandas as pd
-from pathlib import Path
-from datetime import date
 
-st.set_page_config(page_title="EduPulse | Principal Portal", page_icon="🎓", layout="wide")
-
-FILES = {
-    "students": "students.csv",
-    "teachers": "teachers.csv",
-    "parents": "parents.csv",
-    "fees": "fees.csv",
-    "payments": "payments.csv",
-}
-COLUMNS = {
-    "students": ["Name", "Father Name", "Class", "Roll No", "Parent Phone"],
-    "teachers": ["Name", "Department", "Salary", "Phone"],
-    "parents": ["Name", "CNIC", "Phone", "Linked Student Name"],
-    "fees": ["Class", "Tuition Fee", "Technology Fee", "Exam Fee"],
-    "payments": ["Student", "Month", "Amount", "Date"],
-}
-
-def load_data(key):
-    path = Path(FILES[key])
-    if not path.exists():
-        df = pd.DataFrame(columns=COLUMNS[key])
-        if key == "fees":
-            df = pd.DataFrame([
-                {"Class": f"Class {i}", "Tuition Fee": 8000 if i == 1 else 0,
-                 "Technology Fee": 1000 if i == 1 else 0, "Exam Fee": 1500 if i == 1 else 0}
-                for i in range(1, 9)
-            ])
-        df.to_csv(path, index=False)
-    return pd.read_csv(path).fillna("")
-
-def save_data(key, df):
-    df.to_csv(FILES[key], index=False)
-
-for key in FILES:
-    if key not in st.session_state:
-        st.session_state[key] = load_data(key)
-
-st.markdown("""
-<style>
-.stApp { background: #f5f8fd; color: #183153; }
-[data-testid="stSidebar"] { background: #ffffff; border-right: 1px solid #e4ebf5; }
-[data-testid="stSidebar"] * { color: #183153; }
-h1, h2, h3 { color: #173b70; }
-.metric-card { background: white; border: 1px solid #e4ebf5; border-radius: 14px;
-               padding: 20px 22px; box-shadow: 0 3px 14px rgba(24,55,95,.05); }
-.metric-label { color: #6b7c93; font-size: 14px; }
-.metric-value { color: #1557a6; font-size: 29px; font-weight: 700; margin-top: 5px; }
-div.stButton > button, div.stFormSubmitButton > button {
-    background: #1764b1; color: white; border: 0; border-radius: 8px;
-}
-div.stButton > button:hover, div.stFormSubmitButton > button:hover {
-    background: #104d8b; color: white; border: 0;
-}
-</style>
-""", unsafe_allow_html=True)
-
-with st.sidebar:
-    st.markdown("## 🎓 EduPulse")
-    st.caption("Principal Portal")
-    st.divider()
-    page = st.radio("MENU", [
-        "Dashboard", "Teachers", "Students", "Parents",
-        "Fee Structure", "Monthly Challan"
-    ], label_visibility="visible")
-    st.divider()
-    st.caption("School Management System • Part 1")
-
-students = st.session_state.students
-teachers = st.session_state.teachers
-parents = st.session_state.parents
-fees = st.session_state.fees
-payments = st.session_state.payments
-
-def money(value):
     try:
         return f"Rs. {float(value):,.0f}"
     except (ValueError, TypeError):
@@ -313,4 +235,4 @@ elif page == "Monthly Challan":
             if st.button("Print Challan"):
                 st.components.v1.html(
                     "<script>window.parent.print();</script>", height=0
-                )
+            )
